@@ -1,0 +1,19 @@
+{% extends "app_base.html" %}
+{% load desk_tags %}
+{% block title %}Email draft · {{ project.name }}{% endblock %}
+{% block content %}
+{% include "partials/context_bar.html" with cutoff_fixed=snapshot.cutoff %}
+<div class="page-head"><div><h1>Email draft for {{ project.pm_name }}</h1>
+<p class="muted">Edit freely, then copy it into your own email. BillingDesk never sends email for you.{% if not include_notes %} Internal notes are not included.{% endif %}</p></div>
+<a class="btn" href="{{ back_url }}">Back to review</a></div>
+<div class="card">
+  <div class="field"><label for="email-to">To</label><input id="email-to" type="text" value="{{ to|default:'' }}" placeholder="Project manager email" readonly></div>
+  <div class="field"><label for="email-subject">Subject</label><input id="email-subject" type="text" value="{{ subject }}"></div>
+  <div class="field"><label for="email-body">Message</label><textarea id="email-body" rows="18">{{ body }}</textarea></div>
+  <div class="btn-row">
+    <button class="btn btn-primary" type="button" data-copy-target="email-body" data-copy-prefix="email-subject" data-label="Copy email">Copy email</button>
+    <span class="small muted">Copies subject and message. {% if demo %}Sending is disabled in the sample.{% else %}Paste into your mail app to send.{% endif %}</span>
+  </div>
+  <noscript><p class="small">Select the text above and copy it with your keyboard.</p></noscript>
+</div>
+{% endblock %}

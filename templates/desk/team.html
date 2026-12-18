@@ -1,0 +1,42 @@
+{% extends "app_base.html" %}
+{% load desk_tags %}
+{% block title %}Team · BillingDesk{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Team</h1><p class="muted">Invite-only. Invitations expire after 7 days and work once.</p></div></div>
+{% if invite_link %}
+<div class="notice notice-success" role="status"><p><strong>Invitation link (shown once):</strong></p>
+<p><input type="text" id="invite-link" value="{{ invite_link }}" readonly aria-label="Invitation link"> </p>
+<p><button class="btn btn-sm" type="button" data-copy-target="invite-link" data-label="Copy link">Copy link</button> In development the email is written to <span class="mono">var/mail/</span>.</p></div>
+{% endif %}
+<div class="grid-2">
+<form method="post" class="card" novalidate>{% csrf_token %}
+  <h2>Invite a member</h2>
+  {% include "partials/error_summary.html" %}
+  {% field form.email %}{% field form.role %}
+  <fieldset class="field"><legend><label>Client access</label></legend>{% if form.clients.field.queryset %}{{ form.clients }}{% else %}<p class="small muted">No clients yet.</p>{% endif %}<div class="help">{{ form.clients.help_text }}</div></fieldset>
+  <button class="btn btn-primary" type="submit">Create invitation</button>
+</form>
+<section class="card"><h2>Invitations</h2>
+  {% if invites %}<table class="data compact stack"><thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>{% for i in invites %}<tr><td class="lead">{{ i.email }}</td><td data-label="Role">{{ i.get_role_display }}</td><td data-label="Status"><span class="badge b-{% if i.status_label == 'Pending' %}open{% elif i.status_label == 'Accepted' %}ok{% else %}neutral{% endif %}">{{ i.status_label }}</span><span class="sub">Expires {{ i.expires_at|date:"Y-m-d" }}</span></td>
+  <td>{% if i.usable %}<form method="post" action="{% url 'desk:invite_revoke' i.pk %}">{% csrf_token %}<button class="btn btn-sm btn-danger" type="submit">Revoke</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted small">No invitations yet.</p>{% endif %}
+</section>
+</div>
+<section class="card"><h2>Members</h2>
+<div class="table-wrap"><table class="data stack">
+  <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Clients</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>{% for m in members %}<tr>
+    <td class="lead">{{ m.display_name }}<span class="sub">{{ m.user.email }}</span></td>
+    <td data-label="Role"><form method="post" action="{% url 'desk:member_update' m.pk %}" class="btn-row">{% csrf_token %}
+      <label class="visually-hidden" for="role-{{ m.pk }}">Role for {{ m.display_name }}</label>
+      <select id="role-{{ m.pk }}" name="role">{% for v, l in roles %}<option value="{{ v }}"{% if m.role == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      <button class="btn btn-sm" type="submit">Change</button></form></td>
+    <td data-label="Clients" class="small">{% if m.role == 'owner' %}All clients{% else %}{% for a in m.client_access.all %}{{ a.client.name }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}{% endif %}</td>
+    <td data-label="Status">{% if m.is_active %}<span class="badge b-ok">Active</span>{% else %}<span class="badge b-neutral">Deactivated</span>{% endif %}</td>
+    <td>{% if m.pk != member.pk %}<form method="post" action="{% url 'desk:member_update' m.pk %}">{% csrf_token %}
+      {% if m.is_active %}<input type="hidden" name="action" value="deactivate"><button class="btn btn-sm btn-danger" type="submit">Deactivate</button>
+      {% else %}<input type="hidden" name="action" value="activate"><button class="btn btn-sm" type="submit">Reactivate</button>{% endif %}</form>{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

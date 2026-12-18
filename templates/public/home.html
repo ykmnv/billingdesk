@@ -1,0 +1,72 @@
+{% extends "public_base.html" %}
+{% load desk_tags %}
+{% block title %}BillingDesk · Which approved changes are missing from this month’s billing?{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <div>
+    <h1 id="hero-title">Which approved changes are missing from this month’s billing?</h1>
+    <p class="lede">For bookkeepers who prepare monthly progress billing for commercial electrical subcontractors. Import the approved changes export and the billing lines export, and get a short list of discrepancies to raise with the project manager before the cutoff.</p>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="{% url 'demo' %}">Review a sample job</a>
+      <a class="btn" href="{% url 'pilot' %}">Request a pilot</a>
+    </div>
+    <ul class="small muted">
+      <li>Every figure traces back to file and row numbers.</li>
+      <li>Next month it remembers your mappings, owners and earlier explanations for every client.</li>
+      <li>You decide what is billable. BillingDesk only lists questions.</li>
+    </ul>
+  </div>
+  <div class="example" aria-labelledby="example-title">
+    <div class="example-head">
+      <div>
+        <h2 id="example-title" class="small">Working example: {{ cfg.name }} · {{ cfg.project }} · contract <span class="mono">{{ cfg.contract }}</span></h2>
+        <div class="meta">Fictional data, calculated live from <a href="{% url 'demo_samples' %}">sample CSVs</a></div>
+      </div>
+      <nav class="segmented" aria-label="Cutoff">
+        {% for m in months %}<a href="{% url 'home' %}?month={{ m.cutoff|date:'Y-m-d' }}#example-title"{% if m.cutoff == month.cutoff %} aria-current="true"{% endif %}>{{ m.cutoff|date:"M j" }}</a>{% endfor %}
+      </nav>
+    </div>
+    <div class="figures" role="group" aria-label="Separate totals as of {{ month.cutoff|longdate }}">
+      <div class="figure attn"><div class="k">Positive balances</div><div class="v">{{ month.result.totals.positive_balance|usd }}</div></div>
+      <div class="figure exc"><div class="k">Above approval</div><div class="v">{{ month.result.totals.above_approval|usd }}</div></div>
+      <div class="figure exc"><div class="k">No approved change</div><div class="v">{{ month.result.totals.unmatched_billing|usd }}</div></div>
+    </div>
+    <table class="data stack">
+      <caption class="visually-hidden">Findings as of {{ month.cutoff|longdate }}</caption>
+      <thead><tr><th scope="col">Change</th><th scope="col">Result</th><th scope="col" class="num">Approved</th><th scope="col" class="num">Issued</th><th scope="col" class="num">Under review</th></tr></thead>
+      <tbody>
+      {% for f in rows %}
+        <tr>
+          <td class="lead"><a class="rowlink mono" href="{% url 'demo_finding' 'linden' month.cutoff|date:'Y-m-d' f.reference %}">{{ f.reference }}</a></td>
+          <td data-label="Result"><span class="badge b-{% if f.comparison == 'resolved' %}resolved{% else %}{{ f.kind }}{% endif %}">{% if f.comparison == 'resolved' %}Resolved: balanced{% else %}{{ kinds|get:f.kind }}{% endif %}</span></td>
+          <td data-label="Approved" class="num">{{ f.approved_amount|usd }}</td>
+          <td data-label="Issued" class="num">{{ f.issued_total|usd }}</td>
+          <td data-label="Under review" class="num">{% if f.kind == 'balanced' %}—{% else %}{{ f.amount_under_review|usd }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="example-foot">{% for n in month.result.not_evaluated %}{{ n }} {% endfor %}A $900 draft on 008 is shown as evidence but never counted. Select a change to trace it to the source rows.</div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="how">
+  <h2 id="how">One review, start to finish</h2>
+  <div class="cols-3">
+    <div><h3>1. Import two exports</h3><p>Approved changes and billing lines for one contract and cutoff. Map columns once per client; the mapping is reused, and changed headers are flagged.</p></div>
+    <div><h3>2. Trace each discrepancy</h3><p>See the source rows, the arithmetic and one suggested question. Positive balances, amounts above approval and unmatched billing stay separate and are never netted.</p></div>
+    <div><h3>3. Ask the right person</h3><p>Assign an owner and due date, then print a meeting sheet or copy an email draft for the project manager. Nothing is sent automatically.</p></div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="limits">
+  <h2 id="limits">What BillingDesk does not do</h2>
+  <p>It does not decide that a balance is a mistake, currently billable, collectible or recovered. A partial balance is often normal work in progress. It does not create invoices, write to your accounting system, handle payments or contact anyone. Pending changes are never treated as approved.</p>
+</section>
+
+<section class="section card" aria-labelledby="pilot-cta">
+  <h2 id="pilot-cta">Pilot for bookkeeping firms</h2>
+  <p>One month, up to five clients, $149. We'll set up your first import with you using redacted or sample exports before you bring any confidential data.</p>
+  <a class="btn btn-primary" href="{% url 'pilot' %}">Request a pilot</a>
+</section>
+{% endblock %}

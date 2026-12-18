@@ -1,0 +1,43 @@
+# Render Blueprint: Django web service (Docker) + managed PostgreSQL.
+# Render dashboard → New → Blueprint → pick this repo.
+services:
+  - type: web
+    name: billingdesk
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    autoDeploy: true
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_BEHIND_TLS_PROXY
+        value: "1"
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: POSTGRES_HOST
+        fromDatabase: { name: billingdesk-db, property: host }
+      - key: POSTGRES_PORT
+        fromDatabase: { name: billingdesk-db, property: port }
+      - key: POSTGRES_DB
+        fromDatabase: { name: billingdesk-db, property: database }
+      - key: POSTGRES_USER
+        fromDatabase: { name: billingdesk-db, property: user }
+      - key: POSTGRES_PASSWORD
+        fromDatabase: { name: billingdesk-db, property: password }
+      # Asked for when the Blueprint is created. With both set, the first boot
+      # prints a one-use owner invitation link to the service log.
+      - key: BOOTSTRAP_FIRM
+        sync: false
+      - key: BOOTSTRAP_OWNER_EMAIL
+        sync: false
+
+databases:
+  - name: billingdesk-db
+    plan: free
+    region: oregon
+    databaseName: billingdesk
+    user: billingdesk
+    postgresMajorVersion: "17"

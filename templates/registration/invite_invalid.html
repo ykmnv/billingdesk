@@ -1,0 +1,7 @@
+{% extends "registration/_auth_base.html" %}
+{% block title %}Invitation unavailable · BillingDesk{% endblock %}
+{% block card %}
+<h1>Invitation unavailable</h1>
+<p role="alert">{% if signed_in %}You're already signed in. Sign out first to accept an invitation for a different account.{% elif status %}This invitation is {{ status|lower }}. Ask the firm owner for a new one.{% else %}This invitation link isn't valid. Check that you copied the whole link.{% endif %}</p>
+<a class="btn" href="{% url 'login' %}">Sign in</a>
+{% endblock %}

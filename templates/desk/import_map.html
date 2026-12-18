@@ -1,0 +1,41 @@
+{% extends "app_base.html" %}
+{% load desk_tags %}
+{% block title %}Map columns · BillingDesk{% endblock %}
+{% block content %}
+{% include "partials/context_bar.html" with cutoff_fixed=draft.cutoff %}
+<ol class="steps" aria-label="Import steps"><li class="done">Upload</li><li aria-current="step">Map columns</li><li>Preview and confirm</li></ol>
+<h1>Map columns</h1>
+<p class="muted">Tell BillingDesk which column in each file holds each field. Identifiers are read as text exactly as written, so leading zeros are kept.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for g in groups %}{% if g.problems %}
+  <div class="error-summary" role="alert"><h2>{{ g.label }}: fix the mapping</h2><ul>{% for p in g.problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+  {% endif %}{% endfor %}
+  <div class="grid-2">
+  {% for g in groups %}
+  <fieldset class="card">
+    <legend><h2>{{ g.label }}</h2></legend>
+    <p class="small muted">File: <strong>{{ g.file_label }}</strong> · {{ g.row_count }} data row{{ g.row_count|pluralize }}</p>
+    {% if g.drift %}
+    <div class="notice notice-warning" role="status"><p><strong>Headers changed since the saved mapping.</strong>
+      {% if g.drift.0 %}New: {{ g.drift.0|join:", " }}.{% endif %} {% if g.drift.1 %}Missing: {{ g.drift.1|join:", " }}.{% endif %}
+      Check every field below before continuing.</p></div>
+    {% endif %}
+    {% for bf in g.fields %}
+      <div class="field"><label for="{{ bf.id_for_label }}"><span class="mono">{{ bf.label }}</span>{% if not bf.field.required_target %} <span class="muted">(optional)</span>{% endif %}</label>{{ bf }}</div>
+    {% endfor %}
+    <details><summary class="small">First rows as uploaded</summary>
+      <div class="table-wrap"><table class="data compact"><thead><tr><th scope="col">Row</th>{% for h in g.headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for n, cells in g.sample %}<tr><td class="tabular">{{ n }}</td>{% for c in cells %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    </details>
+  </fieldset>
+  {% endfor %}
+  </div>
+  {% field form.save_mapping %}
+  <div class="btn-row">
+    <button class="btn btn-primary" type="submit">Preview parsed values</button>
+    <button class="btn" type="submit" form="cancel-form">Cancel import</button>
+  </div>
+</form>
+<form id="cancel-form" method="post" action="{% url 'desk:import_cancel' draft.pk %}">{% csrf_token %}</form>
+{% endblock %}

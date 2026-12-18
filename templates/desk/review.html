@@ -1,0 +1,4 @@
+{% extends "app_base.html" %}
+{% load desk_tags %}
+{% block title %}{{ contract.contract_id }} · {{ client.name }} · BillingDesk{% endblock %}
+{% block content %}{% include "partials/review_body.html" %}{% endblock %}

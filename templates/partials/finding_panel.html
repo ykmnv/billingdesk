@@ -1,0 +1,153 @@
+{% load desk_tags %}
+<div class="panel-head">
+  <div>
+    <h2 id="panel-title">Change <span class="mono">{{ f.reference }}</span></h2>
+    <div class="btn-row small">
+      <span class="badge b-{{ f.kind }}">{{ f.label }}</span>
+      {% if thread.reopened and thread.state == 'open' %}<span class="badge b-reopened">Reopened</span>{% else %}<span class="badge b-{{ f.comparison }}">{{ f.comparison_label }}</span>{% endif %}
+      {% if f.kind != 'balanced' %}<span class="badge plain b-neutral">{{ state_label }}</span>{% endif %}
+    </div>
+  </div>
+  <a class="btn btn-sm" href="{{ list_url }}" data-panel-close aria-label="Close evidence panel">Close</a>
+</div>
+<div class="panel-body" aria-labelledby="panel-title">
+  {% if f.description %}<p class="muted">{{ f.description }}</p>{% endif %}
+
+  {% if f.question %}
+  <section aria-label="Suggested next question">
+    <div class="question">
+      <div class="to">Suggested question for {{ project.pm_name }} (project manager, {{ project.name }})</div>
+      <p>{{ f.question }}</p>
+    </div>
+  </section>
+  {% endif %}
+
+  <section>
+    <h3>Calculated balance</h3>
+    <dl class="kv">
+      <dt>As of</dt><dd class="tabular">{{ snapshot.cutoff|longdate }}</dd>
+      <dt>Approved</dt><dd class="tabular">{{ f.approved_amount|usd }}</dd>
+      <dt>Issued through cutoff</dt><dd class="tabular">{{ f.issued_total|usd }}</dd>
+      {% with d=f.draft_total|usd %}{% if d != "$0.00" %}<dt>Draft (not counted)</dt><dd class="tabular">{{ d }}</dd>{% endif %}{% endwith %}
+      <dt>Amount under review</dt><dd class="tabular">{% if f.excluded %}Not totalled (manual review){% else %}{{ f.amount_under_review|usd }}{% endif %}</dd>
+    </dl>
+    <p class="small">{{ f.reason_detail }}</p>
+    <ul class="arith" aria-label="Arithmetic">{% for line in f.arithmetic %}<li>{{ line }}</li>{% endfor %}</ul>
+    {% if f.change_summary %}<p class="small"><strong>Compared with the previous cutoff:</strong> {{ f.change_summary }}</p>{% endif %}
+  </section>
+
+  <section>
+    <h3>Source rows</h3>
+    <div class="scroll-x" tabindex="0" role="region" aria-label="Source rows (scrolls sideways)">
+    <table class="data compact">
+      <caption class="visually-hidden">Rows from the imported files used for this finding</caption>
+      <thead><tr><th scope="col">Row</th><th scope="col">Line</th><th scope="col">Status · date</th><th scope="col" class="num">Amount</th></tr></thead>
+      <tbody>
+      {% regroup f.evidence by file_type as groups %}
+      {% for g in groups %}
+        <tr class="group"><th scope="rowgroup" colspan="4">{% if g.grouper == 'changes' %}Changes file: {{ snapshot.changes_label }}{% else %}Billing file: {{ snapshot.billing_label }}{% endif %}</th></tr>
+        {% for e in g.list %}
+        <tr>
+          <td class="tabular"><strong>Row {{ e.row }}</strong>{% if e.note and e.note|slice:":5" == "Prior" or e.note == "Current export" %}<span class="sub">{{ e.note }}</span>{% endif %}</td>
+          <td class="mono">{% if e.file_type == 'billing' %}{{ e.application_id }} / {{ e.line_id }}{% else %}Change {{ e.reference }}{% endif %}</td>
+          <td>{{ e.status }}{% if e.file_type == 'billing' %}<span class="sub">{% if e.counted %}Counted{% elif e.note and e.note|slice:":5" != "Prior" and e.note != "Current export" %}{{ e.note }}{% else %}Not counted{% endif %}</span>{% endif %}<span class="sub tabular">{{ e.date|default:"no date" }}</span></td>
+          <td class="num">{{ e.amount|usd }}</td>
+        </tr>
+        {% endfor %}
+      {% empty %}<tr><td colspan="4" class="muted">No source rows.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h3>Notes and history</h3>
+    {% if activity %}
+    <ol class="timeline">
+      {% for a in activity %}
+      <li class="k-{{ a.kind }}">
+        <div>{{ a.text }}</div>
+        <div class="meta">{{ a.actor_name|default:"BillingDesk" }}{% if a.cutoff %} · cutoff {{ a.cutoff|date:"Y-m-d" }}{% if a.cutoff < snapshot.cutoff %}<span class="prior">Earlier cutoff</span>{% endif %}{% endif %}</div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="muted small">No notes yet.</p>{% endif %}
+  </section>
+
+  {% if f.kind != 'balanced' %}
+  <section aria-labelledby="follow-up-title">
+    <h3 id="follow-up-title">Follow-up</h3>
+    <dl class="kv small">
+      <dt>Owner</dt><dd>{% if thread.assignee %}{{ thread.assignee.display_name }}{% else %}Unassigned{% endif %}</dd>
+      <dt>Due</dt><dd class="tabular">{{ thread.due_on|date:"Y-m-d"|default:"No due date" }}</dd>
+      <dt>Status</dt><dd>{{ state_label }}</dd>
+    </dl>
+    {% if is_superseded %}
+      <div class="notice notice-warning"><p>This version of the cutoff was replaced. Review actions are recorded on the current version.</p></div>
+    {% elif not can_edit %}
+      <div class="notice"><p>You have read-only access to this client. Owners and reviewers record follow-up.</p></div>
+    {% else %}
+    {% if has_later %}<p class="small muted">A later cutoff exists. Actions here still apply to this reference across cutoffs.</p>{% endif %}
+    <details class="action" open>
+      <summary>Add a note</summary>
+      <div class="inner">
+        <form method="post" action="{{ action_base }}comment/">{% csrf_token %}<input type="hidden" name="back" value="{{ back_qs }}">
+          <label for="note-text" class="visually-hidden">Note</label>
+          <textarea id="note-text" name="text" rows="3" required maxlength="2000" placeholder="What did the project manager say?"></textarea>
+          <div class="btn-row"><button class="btn btn-sm btn-primary" type="submit">Save note</button></div>
+        </form>
+      </div>
+    </details>
+    <details class="action">
+      <summary>Assign and set due date</summary>
+      <div class="inner">
+        <form method="post" action="{{ action_base }}assign/">{% csrf_token %}<input type="hidden" name="back" value="{{ back_qs }}">
+          <label for="assign-select">Owner</label>
+          <div class="btn-row"><select id="assign-select" name="assignee"><option value="">Unassigned</option>{% for v, l, sel in assign_options %}<option value="{{ v }}"{% if sel %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+          <button class="btn btn-sm" type="submit">Save owner</button></div>
+        </form>
+        <form method="post" action="{{ action_base }}due/">{% csrf_token %}<input type="hidden" name="back" value="{{ back_qs }}">
+          <label for="due-date">Due date</label>
+          <div class="btn-row"><input id="due-date" type="date" name="due_on" value="{{ thread.due_on|date:'Y-m-d' }}"><button class="btn btn-sm" type="submit">Save due date</button></div>
+        </form>
+      </div>
+    </details>
+    {% if thread.state != 'reviewed' %}
+    <details class="action">
+      <summary>Mark reviewed</summary>
+      <div class="inner">
+        <form method="post" action="{{ action_base }}review/">{% csrf_token %}<input type="hidden" name="back" value="{{ back_qs }}">
+          <label for="review-reason">Reason</label>
+          <select id="review-reason" name="reason" required>{% for v, l in reasons %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+          <label for="review-text">Explanation <span class="muted">(required for “Other”)</span></label>
+          <input id="review-text" type="text" name="text" maxlength="500">
+          <div class="btn-row"><button class="btn btn-sm btn-primary" type="submit">Mark reviewed</button></div>
+          <p class="separate-note">Marking reviewed records your decision only. The calculated balance is unchanged and the item reopens if the balance or reason changes in a later import.</p>
+        </form>
+      </div>
+    </details>
+    {% endif %}
+    {% if thread.state == 'open' %}
+    <details class="action">
+      <summary>Defer until a date</summary>
+      <div class="inner">
+        <form method="post" action="{{ action_base }}defer/">{% csrf_token %}<input type="hidden" name="back" value="{{ back_qs }}">
+          <label for="defer-until">Defer until</label>
+          <input id="defer-until" type="date" name="until" required>
+          <label for="defer-text">Note <span class="muted">(optional)</span></label>
+          <input id="defer-text" type="text" name="text" maxlength="500">
+          <div class="btn-row"><button class="btn btn-sm" type="submit">Defer</button></div>
+          <p class="separate-note">Deferral hides this from “Needs action” until the date. Its dollars stay in every total.</p>
+        </form>
+      </div>
+    </details>
+    {% else %}
+    <form method="post" action="{{ action_base }}reopen/" class="btn-row">{% csrf_token %}<input type="hidden" name="back" value="{{ back_qs }}">
+      <button class="btn btn-sm" type="submit">Reopen</button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+</div>

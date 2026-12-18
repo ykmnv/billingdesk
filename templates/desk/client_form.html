@@ -1,0 +1,15 @@
+{% extends "app_base.html" %}
+{% load desk_tags %}
+{% block title %}Add client · BillingDesk{% endblock %}
+{% block content %}
+<h1>Add client</h1>
+<p class="muted">Start with one project and contract. You can add more on the client page.</p>
+<form method="post" class="card" novalidate>{% csrf_token %}
+  {% include "partials/error_summary.html" %}
+  {% include "partials/error_summary.html" with form=pc %}
+  <div class="form-grid">{% field form.name %}{% field form.lead_reviewer %}</div>
+  <h2>First project and contract</h2>
+  <div class="form-grid">{% field pc.project_name %}{% field pc.pm_name %}{% field pc.pm_email %}{% field pc.contract_id %}{% field pc.next_cutoff %}</div>
+  <div class="btn-row"><button class="btn btn-primary" type="submit">Create client</button><a class="btn" href="{% url 'desk:clients' %}">Cancel</a></div>
+</form>
+{% endblock %}

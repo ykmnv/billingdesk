@@ -1,0 +1,12 @@
+{% extends "app_base.html" %}
+{% load desk_tags %}
+{% block title %}Delete {{ client.name }} · BillingDesk{% endblock %}
+{% block content %}
+<h1>Delete {{ client.name }}</h1>
+<form method="post" class="card form-narrow" novalidate>{% csrf_token %}
+  {% include "partials/error_summary.html" %}
+  <p>This permanently deletes the client, its projects and contracts, {{ counts.snapshots }} confirmed import version{{ counts.snapshots|pluralize }}, and all findings and review notes.</p>
+  {% field form.confirm_name %}
+  <div class="btn-row"><button class="btn btn-danger" type="submit">Delete permanently</button><a class="btn" href="{% url 'desk:client_edit' client.pk %}">Cancel</a></div>
+</form>
+{% endblock %}

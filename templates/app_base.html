@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block body %}
+{% if demo %}
+<div class="demo-banner no-print" role="note">
+  <span><strong>Sample workspace.</strong> Fictional firm and clients. Your changes stay in this browser session only; uploads and outbound email are disabled.</span>
+  <span class="btn-row">
+    <form method="post" action="{% url 'demo_reset' %}">{% csrf_token %}<button class="btn btn-sm" type="submit">Reset sample</button></form>
+    <a class="btn btn-sm btn-primary" href="{% url 'pilot' %}">Request a pilot</a>
+  </span>
+</div>
+{% endif %}
+<div class="shell">
+  <aside class="sidebar no-print" aria-label="Workspace">
+    {% if demo %}
+      <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">B</span> BillingDesk</a>
+      <div class="firm">{{ demo.firm }}</div>
+      <form class="switcher" method="get" action="{% url 'demo' %}">
+        <label for="client-switch">Client</label>
+        <select id="client-switch" name="client" data-nav>
+          {% for c in demo.clients %}<option value="{{ c.slug }}" data-url="{% url 'demo' %}?client={{ c.slug }}"{% if c.slug == demo.client_slug %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm" type="submit" data-nav-fallback>Go</button>
+      </form>
+      <nav aria-label="Sample">
+        <ul class="nav">
+          <li><a href="{% url 'demo' %}?client={{ demo.client_slug }}" aria-current="page">Review</a></li>
+          <li><a href="{% url 'demo_samples' %}">Sample CSV files</a></li>
+          <li><a href="{% url 'home' %}">About BillingDesk</a></li>
+        </ul>
+      </nav>
+      <div class="account">Signed in as <strong>{{ demo.me }}</strong> (fictional reviewer)</div>
+    {% else %}
+      <a class="brand" href="{% url 'desk:portfolio' %}"><span class="brand-mark" aria-hidden="true">B</span> BillingDesk</a>
+      {% if member %}<div class="firm">{{ member.firm.name }}</div>{% endif %}
+      {% if switcher_clients %}
+      <form class="switcher" method="get" action="{% url 'desk:portfolio' %}">
+        <label for="client-switch">Client</label>
+        <select id="client-switch" name="client" data-nav>
+          <option value="" data-url="{% url 'desk:portfolio' %}">All clients</option>
+          {% for c in switcher_clients %}<option value="{{ c.pk }}" data-url="{% url 'desk:portfolio' %}?client={{ c.pk }}"{% if c.pk == client.pk or c.pk|stringformat:'s' == request.GET.client %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm" type="submit" data-nav-fallback>Go</button>
+      </form>
+      {% endif %}
+      <nav aria-label="Workspace">
+        <ul class="nav">
+          {% with n=request.resolver_match.url_name %}
+          <li><a href="{% url 'desk:portfolio' %}"{% if n == 'portfolio' %} aria-current="page"{% endif %}>Portfolio</a></li>
+          <li><a href="{% url 'desk:clients' %}"{% if n == 'clients' or n == 'client_edit' or n == 'client_new' %} aria-current="page"{% endif %}>Clients</a></li>
+          {% if member.is_owner %}<li><a href="{% url 'desk:team' %}"{% if n == 'team' %} aria-current="page"{% endif %}>Team</a></li>{% endif %}
+          {% if user.is_staff %}<li><a href="{% url 'staff_pilots' %}"{% if n == 'staff_pilots' %} aria-current="page"{% endif %}>Pilot requests</a></li>{% endif %}
+          {% endwith %}
+        </ul>
+      </nav>
+      <div class="account">
+        {% if member %}<div><strong>{{ member.display_name }}</strong> · {{ member.get_role_display }}</div>{% endif %}
+        <div class="btn-row">
+          <a href="{% url 'password_change' %}">Password</a>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn-link" type="submit">Sign out</button></form>
+        </div>
+      </div>
+    {% endif %}
+  </aside>
+  <main id="main" class="main" tabindex="-1">
+    {% include "partials/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

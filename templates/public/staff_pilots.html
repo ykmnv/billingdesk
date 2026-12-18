@@ -1,0 +1,19 @@
+{% extends "app_base.html" %}
+{% block title %}Pilot requests · BillingDesk staff{% endblock %}
+{% block content %}
+<h1>Pilot requests</h1>
+{% if requests %}
+<div class="table-wrap"><table class="data stack">
+  <thead><tr><th scope="col">Received</th><th scope="col">Firm</th><th scope="col" class="num">Clients</th><th scope="col">Process</th><th scope="col">Status</th></tr></thead>
+  <tbody>{% for r in requests %}<tr>
+    <td class="tabular">{{ r.created_at|date:"Y-m-d H:i" }}</td>
+    <td class="lead">{{ r.firm }}<span class="sub">{{ r.email }}</span></td>
+    <td data-label="Clients" class="num">{{ r.active_clients }}</td>
+    <td data-label="Process">{{ r.get_current_process_display }}{% if r.process_notes %}<span class="sub">{{ r.process_notes|linebreaksbr }}</span>{% endif %}</td>
+    <td data-label="Status"><form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ r.pk }}">
+      {% if r.handled %}<span class="badge b-ok">Handled</span> <input type="hidden" name="handled" value="0"><button class="btn btn-sm" type="submit">Mark open</button>
+      {% else %}<span class="badge b-open">Open</span> <input type="hidden" name="handled" value="1"><button class="btn btn-sm" type="submit">Mark handled</button>{% endif %}</form></td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<div class="empty"><h2>No pilot requests yet</h2></div>{% endif %}
+{% endblock %}

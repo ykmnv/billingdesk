@@ -1,0 +1,6 @@
+contract_id,change_id,status,amount,approved_on,description
+E-17,007,approved,12000.00,2026-06-12,"Added feeder to Level 2 panel, incl. conduit"
+E-17,008,approved,2800.00,2026-09-18,Relocate two lighting circuits in corridor B
+E-17,009,approved,5000.00,2026-07-02,Generator transfer switch upgrade
+E-17,010,approved,1000.00,2026-08-20,Additional exterior receptacles
+E-17,011,pending,3000.00,,EV charger rough-in (awaiting GC approval)

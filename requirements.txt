@@ -1,0 +1,5 @@
+# Runtime dependencies, pinned. Django stays on the 5.2 LTS series.
+Django==5.2.20
+psycopg[binary]==3.3.10
+gunicorn==27.0.1
+whitenoise==6.12.0

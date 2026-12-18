@@ -1,0 +1,50 @@
+{% extends "app_base.html" %}
+{% load desk_tags %}
+{% block title %}Portfolio · BillingDesk{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Portfolio</h1>
+    <p class="muted">Contracts that need attention first. Each amount belongs to one client and its own cutoff; amounts from different clients or periods are never added together.</p>
+  </div>
+  {% if member.is_owner %}<a class="btn" href="{% url 'desk:client_new' %}">Add client</a>{% endif %}
+</div>
+{% if not has_clients %}
+  <div class="empty">
+    <h2>No clients yet</h2>
+    {% if member.is_owner %}<p>Add your first client with one project and contract, then import two CSV exports.</p><p><a class="btn btn-primary" href="{% url 'desk:client_new' %}">Add a client</a></p>
+    {% else %}<p>An owner hasn't given you access to any clients yet. Ask them to add you on the client's page.</p>{% endif %}
+  </div>
+{% elif not rows %}
+  <div class="empty"><h2>No contracts for this client</h2>{% if member.is_owner %}<p><a href="{% url 'desk:clients' %}">Add a project and contract</a></p>{% endif %}</div>
+{% else %}
+<div class="table-wrap">
+<table class="data stack">
+  <caption class="visually-hidden">Contracts sorted with overdue and missing data first</caption>
+  <thead><tr>
+    <th scope="col">Client · project · contract</th>
+    <th scope="col">Data</th>
+    <th scope="col">Next cutoff</th>
+    <th scope="col">Last complete import</th>
+    <th scope="col" class="num">Open questions</th>
+    <th scope="col" class="num">Positive balance</th>
+    <th scope="col">Assigned reviewer</th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr class="{% if r.status == 'overdue' or r.status == 'missing' %}urgent{% elif r.status == 'stale' or r.open %}attention{% endif %}">
+    <td class="lead"><a class="rowlink" href="{% url 'desk:contract' r.contract.pk %}">{{ r.client.name }}</a>
+      <span class="sub">{{ r.project.name }} · <span class="mono">{{ r.contract.contract_id }}</span> · PM {{ r.project.pm_name }}</span></td>
+    <td data-label="Data" class="status-cell"><span class="badge b-{{ r.status }}">{% if r.status == 'current' %}Current{% elif r.status == 'stale' %}Stale{% elif r.status == 'overdue' %}Overdue{% else %}Missing{% endif %}</span><span class="sub">{{ r.status_text }}</span></td>
+    <td data-label="Next cutoff" class="tabular">{% if r.contract.next_cutoff %}{{ r.contract.next_cutoff|date:"Y-m-d" }}<span class="sub">{% if r.days_to < 0 %}{{ r.days_to|stringformat:"d"|slice:"1:" }} days ago{% elif r.days_to == 0 %}Today{% else %}in {{ r.days_to }} days{% endif %}</span>{% else %}<span class="muted">Not set</span>{% endif %}</td>
+    <td data-label="Last import" class="tabular">{% if r.latest %}{{ r.latest.cutoff|date:"Y-m-d" }}<span class="sub">Confirmed {{ r.latest.confirmed_at|date:"Y-m-d" }}{% if r.latest.version > 1 %} · v{{ r.latest.version }}{% endif %}</span>{% else %}<span class="muted">None</span>{% endif %}</td>
+    <td data-label="Open questions" class="num">{{ r.open }}</td>
+    <td data-label="Positive balance" class="num">{% if r.latest %}{{ r.latest.positive_balance|usd }}<span class="sub">as of {{ r.latest.cutoff|date:"M j" }}</span>{% else %}—{% endif %}</td>
+    <td data-label="Reviewer">{% if r.client.lead_reviewer %}{{ r.client.lead_reviewer.display_name }}{% else %}<span class="muted">Unassigned</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

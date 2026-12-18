@@ -1,0 +1,23 @@
+{% extends "public_base.html" %}
+{% load desk_tags %}
+{% block title %}Request a pilot · BillingDesk{% endblock %}
+{% block content %}
+<div class="grid-2">
+<div>
+  <h1>Request a pilot</h1>
+  <p>We're working with a small number of US bookkeeping firms that prepare monthly progress billing for several electrical subcontractors.</p>
+  <ul>
+    <li>One month, up to five clients: $149.</li>
+    <li>A short call to look at how you checked your last billing cycle.</li>
+    <li>First import with redacted or sample exports before any confidential data.</li>
+  </ul>
+  <p class="small muted">Please don't attach files or include client names, amounts or records here. We'll only use your details to reply about the pilot.</p>
+</div>
+<form method="post" class="card" novalidate>{% csrf_token %}
+  {% include "partials/error_summary.html" %}
+  {% field form.email %}{% field form.firm %}{% field form.active_clients %}{% field form.current_process %}{% field form.process_notes %}
+  <div class="visually-hidden" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
+  <button class="btn btn-primary" type="submit">Send request</button>
+</form>
+</div>
+{% endblock %}

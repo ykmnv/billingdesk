@@ -1,0 +1,78 @@
+{% extends "app_base.html" %}
+{% load desk_tags %}
+{% block title %}Preview import · BillingDesk{% endblock %}
+{% block content %}
+{% include "partials/context_bar.html" with cutoff_fixed=draft.cutoff %}
+<ol class="steps" aria-label="Import steps"><li class="done">Upload</li><li class="done">Map columns</li><li aria-current="step">Preview and confirm</li></ol>
+<div class="page-head"><div><h1>Preview: cutoff {{ draft.cutoff|longdate }}</h1>
+<p class="muted small">{{ draft.changes_label }} ({{ changes_total_rows }} rows) · {{ draft.billing_label }} ({{ billing_total_rows }} rows). Preview expires {{ draft.expires_at|time:"g:i A" }}.</p></div>
+<a class="btn" href="{% url 'desk:import_map' draft.pk %}">Edit column mapping</a></div>
+
+{% if error_count %}
+<div class="error-summary" role="alert" tabindex="-1" id="row-errors">
+  <h2>{{ error_count }} row error{{ error_count|pluralize }}: nothing can be imported until the exports are fixed</h2>
+  <p class="small">Fix these in the source system or spreadsheet, export again, and upload both files. Row numbers match the spreadsheet (header = row 1).</p>
+  <div class="table-wrap"><table class="data compact">
+    <thead><tr><th scope="col">File</th><th scope="col" class="num">Row</th><th scope="col">Column</th><th scope="col">Problem and fix</th></tr></thead>
+    <tbody>{% for e in parsed.errors %}<tr><td>{% if e.file_type == 'changes' %}{{ draft.changes_label }}{% else %}{{ draft.billing_label }}{% endif %}</td><td class="num">{{ e.row }}</td><td class="mono">{{ e.column|default:"—" }}</td><td>{{ e.message }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% for w in parsed.warnings %}<div class="notice notice-warning" role="status"><p>{{ w }}</p></div>{% endfor %}
+
+{% if result %}
+<section class="card" aria-labelledby="calc-title">
+  <h2 id="calc-title">What this import will show</h2>
+  <p class="small muted">{% if prior %}Compared with the confirmed {{ prior.cutoff|longdate }} cutoff. Totals come from this snapshot only and are never added to earlier months.{% else %}This is the first confirmed cutoff for this contract.{% endif %}</p>
+  <div class="figures">
+    <div class="figure attn"><div class="k">Positive balances</div><div class="v">{{ result.totals.positive_balance|usd }}</div></div>
+    <div class="figure exc"><div class="k">Above approval</div><div class="v">{{ result.totals.above_approval|usd }}</div></div>
+    <div class="figure exc"><div class="k">No approved change</div><div class="v">{{ result.totals.unmatched_billing|usd }}</div></div>
+    <div class="figure"><div class="k">Manual review / history</div><div class="v">{{ result.totals.manual_count }} / {{ result.totals.history_count }}</div></div>
+  </div>
+  <table class="data compact stack">
+    <thead><tr><th scope="col">Reference</th><th scope="col">Reason</th><th scope="col">Since last cutoff</th><th scope="col" class="num">Amount under review</th></tr></thead>
+    <tbody>{% for f in result.findings %}{% if f.kind != 'balanced' or f.comparison == 'resolved' %}
+      <tr><td class="lead mono">{{ f.reference }}</td><td data-label="Reason"><span class="badge b-{{ f.kind }}">{{ kinds|get:f.kind }}</span></td><td data-label="Since last cutoff">{{ f.comparison|title }}</td><td data-label="Amount" class="num">{% if f.excluded %}Not totalled{% else %}{{ f.amount_under_review|usd }}{% endif %}</td></tr>
+    {% endif %}{% endfor %}</tbody>
+  </table>
+  {% if result.not_evaluated %}<ul class="small">{% for n in result.not_evaluated %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
+
+<div class="grid-2">
+  <section class="card"><h2>Approved changes export</h2>
+    <p class="small muted">{{ parsed.changes|length }} valid row{{ parsed.changes|length|pluralize }}{% if changes_total_rows > 200 %}, first 200 shown{% endif %}.</p>
+    <div class="table-wrap"><table class="data compact"><thead><tr><th scope="col" class="num">Row</th><th scope="col">change_id</th><th scope="col">status</th><th scope="col" class="num">amount</th><th scope="col">approved_on</th></tr></thead>
+    <tbody>{% for c in changes_preview %}<tr><td class="num">{{ c.row }}</td><td class="mono">{{ c.change_id }}</td><td>{{ c.status }}</td><td class="num">{{ c.amount|usd }}</td><td class="tabular">{{ c.approved_on|date:"Y-m-d"|default:"—" }}</td></tr>{% empty %}<tr><td colspan="5" class="muted">No valid rows.</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  <section class="card"><h2>Billing lines export</h2>
+    <p class="small muted">{{ parsed.lines|length }} valid line{{ parsed.lines|length|pluralize }} · {{ parsed.issued_count }} issued{% if billing_total_rows > 200 %}, first 200 shown{% endif %}.</p>
+    <div class="table-wrap"><table class="data compact"><thead><tr><th scope="col" class="num">Row</th><th scope="col">application / line</th><th scope="col">change_id</th><th scope="col">status</th><th scope="col">period_end</th><th scope="col" class="num">period_gross</th></tr></thead>
+    <tbody>{% for l in lines_preview %}<tr><td class="num">{{ l.row }}</td><td class="mono">{{ l.application_id }} / {{ l.line_id }}</td><td class="mono">{{ l.change_id }}</td><td>{{ l.status }}</td><td class="tabular">{{ l.period_end|date:"Y-m-d" }}</td><td class="num">{{ l.period_gross|usd }}</td></tr>{% empty %}<tr><td colspan="6" class="muted">No billing lines.</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+</div>
+
+<form method="post" class="card" novalidate data-once>
+  {% csrf_token %}
+  <h2>Confirm</h2>
+  {% if form.non_field_errors %}<div class="error-summary" role="alert"><h2>Not imported</h2><ul>{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if later %}<div class="notice notice-error" role="alert"><p>Cutoff {{ later.cutoff|date:"Y-m-d" }} is already confirmed. Earlier cutoffs are locked during the pilot, so this import cannot be confirmed.</p></div>{% endif %}
+  {% if existing %}
+  <div class="notice notice-warning"><p>Cutoff {{ existing.cutoff|date:"Y-m-d" }} already has confirmed version {{ existing.version }}. If these files are identical, nothing will change. If they differ, the new version replaces it and the old version is kept for audit. Give a reason for the correction.</p></div>
+  <div class="field{% if form.supersede_reason.errors %} has-error{% endif %}"><label for="{{ form.supersede_reason.id_for_label }}">Reason for replacing this cutoff</label>{{ form.supersede_reason }}</div>
+  {% endif %}
+  <div class="field{% if form.same_contract.errors %} has-error{% endif %}"><label class="check" for="id_same_contract"><input type="checkbox" name="same_contract" id="id_same_contract" required{% if form.same_contract.value %} checked{% endif %}> <span>Both exports cover contract <strong class="mono">{{ contract.contract_id }}</strong> for {{ client.name }} · {{ project.name }}.</span></label>{% if form.same_contract.errors %}<ul class="errorlist"><li>Confirm the contract.</li></ul>{% endif %}</div>
+  <div class="field{% if form.complete_history.errors %} has-error{% endif %}"><label class="check" for="id_complete_history"><input type="checkbox" name="complete_history" id="id_complete_history" required{% if form.complete_history.value %} checked{% endif %}> <span>Both exports contain the complete history through <strong>{{ draft.cutoff|longdate }}</strong>, not only this month.</span></label>{% if form.complete_history.errors %}<ul class="errorlist"><li>Confirm complete history.</li></ul>{% endif %}</div>
+  {% if parsed.header_only_billing %}
+  <div class="field{% if form.zero_billing.errors %} has-error{% endif %}"><label class="check" for="id_zero_billing"><input type="checkbox" name="zero_billing" id="id_zero_billing"> <span>The billing export has only a header. I confirm there are <strong>zero</strong> billing lines for change orders through the cutoff.</span></label>{% for e in form.zero_billing.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}</div>
+  {% endif %}
+  <div class="btn-row">
+    <button class="btn btn-primary" type="submit"{% if error_count or later %} disabled aria-disabled="true"{% endif %}>Confirm import</button>
+    <button class="btn" type="submit" form="cancel-form">Cancel import</button>
+    <span data-submitting hidden class="muted small" role="status">Saving…</span>
+  </div>
+  {% if error_count %}<p class="small muted">Confirm is unavailable while there are row errors.</p>{% endif %}
+</form>
+<form id="cancel-form" method="post" action="{% url 'desk:import_cancel' draft.pk %}">{% csrf_token %}</form>
+{% endblock %}

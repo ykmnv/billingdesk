@@ -1,0 +1,19 @@
+{% load desk_tags %}
+<div class="context" role="region" aria-label="Current scope">
+  <dl>
+    <div><dt>Client</dt><dd>{{ client.name }}</dd></div>
+    <div><dt>Project</dt><dd>{{ project.name }}</dd></div>
+    <div><dt>Contract</dt><dd class="mono">{{ contract.contract_id }}</dd></div>
+    {% if cutoff_fixed %}<div><dt>Cutoff</dt><dd class="tabular">{{ cutoff_fixed|longdate }}</dd></div>{% endif %}
+  </dl>
+  {% if cutoff_options %}
+  <form class="cutoff-select" method="get" action="{{ list_url_base }}">
+    <label for="cutoff-select">Cutoff</label>
+    <select id="cutoff-select" name="{{ cutoff_param|default:'cutoff' }}" data-nav>
+      {% for opt in cutoff_options %}<option value="{{ opt.value }}" data-url="{{ opt.url }}"{% if opt.selected %} selected{% endif %}>{{ opt.label }}</option>{% endfor %}
+    </select>
+    {% for k, v in cutoff_hidden %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <button class="btn btn-sm" type="submit" data-nav-fallback>Show</button>
+  </form>
+  {% endif %}
+</div>

@@ -1,0 +1,24 @@
+{% extends "app_base.html" %}
+{% load desk_tags %}
+{% block title %}Import history · {{ contract.contract_id }}{% endblock %}
+{% block content %}
+{% include "partials/context_bar.html" %}
+<div class="page-head"><div><h1>Import history</h1><p class="muted">Every confirmed version is kept. Corrections create a new version with a reason; earlier versions never change.</p></div>
+<a class="btn" href="{% url 'desk:contract' contract.pk %}">Back to review</a></div>
+{% if snaps %}
+<div class="table-wrap"><table class="data stack">
+  <thead><tr><th scope="col">Cutoff</th><th scope="col">Version</th><th scope="col">Confirmed</th><th scope="col">Files</th><th scope="col" class="num">Positive</th><th scope="col" class="num">Above</th><th scope="col" class="num">No approved change</th><th scope="col">Audit</th></tr></thead>
+  <tbody>{% for s in snaps %}
+  <tr>
+    <td class="lead"><a class="rowlink" href="{% url 'desk:contract' contract.pk %}?{% if s.status == 'confirmed' %}cutoff={{ s.cutoff|date:'Y-m-d' }}{% else %}snapshot={{ s.pk }}{% endif %}">{{ s.cutoff|date:"Y-m-d" }}</a></td>
+    <td data-label="Version">v{{ s.version }} <span class="badge b-{% if s.status == 'confirmed' %}current{% else %}neutral{% endif %}">{{ s.get_status_display }}</span></td>
+    <td data-label="Confirmed" class="tabular">{{ s.confirmed_at|date:"Y-m-d H:i" }}<span class="sub">{{ s.confirmed_by.membership.display_name|default:s.confirmed_by.username|default:"—" }}</span></td>
+    <td data-label="Files" class="small">{{ s.changes_label }} ({{ s.changes_rows }})<br>{{ s.billing_label }} ({{ s.billing_rows }}){% if s.zero_billing_confirmed %}<br>Zero billing lines confirmed{% endif %}</td>
+    <td data-label="Positive" class="num">{{ s.positive_balance|usd }}</td>
+    <td data-label="Above" class="num">{{ s.above_approval|usd }}</td>
+    <td data-label="No approved change" class="num">{{ s.unmatched_billing|usd }}</td>
+    <td data-label="Audit" class="small">{% if s.supersedes %}Replaced v{{ s.supersedes.version }}: {{ s.supersede_reason }}{% endif %}{% if s.compared_to %}<br>Compared with {{ s.compared_to.cutoff|date:"Y-m-d" }}{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<div class="empty"><h2>No imports yet</h2></div>{% endif %}
+{% endblock %}

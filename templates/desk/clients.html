@@ -1,0 +1,18 @@
+{% extends "app_base.html" %}
+{% block title %}Clients · BillingDesk{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Clients</h1><p class="muted">{% if is_owner %}Manage clients, projects, contracts and who can see each client.{% else %}Clients you have been given access to.{% endif %}</p></div>
+{% if is_owner %}<a class="btn btn-primary" href="{% url 'desk:client_new' %}">Add client</a>{% endif %}</div>
+{% if clients %}
+<div class="table-wrap"><table class="data stack">
+  <thead><tr><th scope="col">Client</th><th scope="col">Projects and contracts</th><th scope="col">Assigned reviewer</th><th scope="col">Access</th></tr></thead>
+  <tbody>{% for c in clients %}
+  <tr>
+    <td class="lead">{% if is_owner %}<a class="rowlink" href="{% url 'desk:client_edit' c.pk %}">{{ c.name }}</a>{% else %}<strong>{{ c.name }}</strong>{% endif %}</td>
+    <td data-label="Contracts">{% for p in c.projects.all %}<div>{{ p.name }} · PM {{ p.pm_name }}: {% for k in p.contracts.all %}<a class="mono" href="{% url 'desk:contract' k.pk %}">{{ k.contract_id }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% empty %}<span class="muted">None</span>{% endfor %}</td>
+    <td data-label="Reviewer">{{ c.lead_reviewer.display_name|default:"Unassigned" }}</td>
+    <td data-label="Access" class="small">Owners{% for a in c.access.all %}, {{ a.membership.display_name }}{% endfor %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<div class="empty"><h2>No clients</h2>{% if is_owner %}<p><a class="btn btn-primary" href="{% url 'desk:client_new' %}">Add your first client</a></p>{% else %}<p>Ask an owner to give you access.</p>{% endif %}</div>{% endif %}
+{% endblock %}

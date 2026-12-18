@@ -1,0 +1,11 @@
+contract_id,application_id,line_id,change_id,period_end,status,period_gross
+E-17,APP-06,L3,007,2026-08-31,issued,3000.00
+E-17,APP-06,L3,007,2026-08-31,issued,3000.00
+E-17,APP-07,L4,009,09/30/2026,issued,5200.00
+E-17,APP-07,L5,010,2026-09-30,posted,1000.00
+E-18,APP-08,L2,007,2026-10-31,issued,4500.00
+E-17,APP-08,L6,099,2026-12-31,issued,650.00
+E-17,APP-08,L8,,2026-10-31,issued,1200.00
+E-17,APP-08,L9,008,2026-10-31,issued,1.005
+E-17,APP-08,L10,008,2026-10-31,issued,€300
+E-17,APP-08,L11,008,2026-10-31,issued,NaN

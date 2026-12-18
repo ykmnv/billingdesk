@@ -1,0 +1,7 @@
+.env
+.git
+.venv
+var
+staticfiles
+e2e/artifacts
+**/__pycache__

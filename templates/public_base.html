@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">B</span> BillingDesk</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="{% url 'demo' %}">Sample job</a>
+      <a href="{% url 'pilot' %}">Request a pilot</a>
+      {% if user.is_authenticated %}<a href="{% url 'desk:portfolio' %}">Workspace</a>{% else %}<a href="{% url 'login' %}">Sign in</a>{% endif %}
+    </nav>
+  </div>
+</header>
+<main id="main" class="site-main" tabindex="-1">
+  {% include "partials/messages.html" %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="inner">
+    <p>BillingDesk is an early pilot. It compares your exports and drafts questions; it does not decide what is billable, send invoices or contact anyone. All sample data on this site is fictional.</p>
+  </div>
+</footer>
+{% endblock %}

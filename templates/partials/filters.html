@@ -1,0 +1,15 @@
+<form class="filters no-print" method="get" action="{{ list_url_base }}" aria-label="Filter findings">
+  {% for k, v in cutoff_hidden %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  {% if keep_cutoff %}<input type="hidden" name="{{ cutoff_param|default:'cutoff' }}" value="{{ keep_cutoff }}">{% endif %}
+  <div class="field"><label for="flt-status">Since last cutoff</label>
+    <select id="flt-status" name="status"><option value="">Any</option>{% for v, l in comparisons %}<option value="{{ v }}"{% if filters.status == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="flt-state">Follow-up</label>
+    <select id="flt-state" name="state"><option value="">Any</option>{% for v, l in states %}<option value="{{ v }}"{% if filters.state == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="flt-reason">Reason</label>
+    <select id="flt-reason" name="reason"><option value="">Needs a look (default)</option>{% for v, l in kinds %}<option value="{{ v }}"{% if filters.reason == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="flt-assignee">Owner</label>
+    <select id="flt-assignee" name="assignee"><option value="">Anyone</option><option value="none"{% if filters.assignee == 'none' %} selected{% endif %}>Unassigned</option>{% for v, l in assignee_options %}<option value="{{ v }}"{% if filters.assignee == v|stringformat:'s' %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="flt-age">Age (days)</label>
+    <select id="flt-age" name="age"><option value="">Any</option>{% for a in ages %}<option value="{{ a }}"{% if filters.age == a %} selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+  <div class="btn-row"><button class="btn btn-sm" type="submit">Apply filters</button>{% if filters_active %}<a class="btn btn-sm" href="{{ clear_url }}">Clear</a>{% endif %}</div>
+</form>

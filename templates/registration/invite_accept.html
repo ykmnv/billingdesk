@@ -1,0 +1,10 @@
+{% extends "registration/_auth_base.html" %}
+{% load desk_tags %}
+{% block title %}Join {{ invitation.firm.name }} · BillingDesk{% endblock %}
+{% block card %}
+<h1>Join {{ invitation.firm.name }}</h1>
+<p class="small muted">You were invited as <strong>{{ invitation.get_role_display|lower }}</strong> with <strong>{{ invitation.email }}</strong>. This link works once and expires {{ invitation.expires_at|date:"Y-m-d" }}.</p>
+<form method="post" novalidate>{% csrf_token %}{% include "partials/error_summary.html" %}
+{% field form.display_name %}{% field form.password1 "At least 12 characters. Avoid common passwords." %}{% field form.password2 %}
+<button class="btn btn-primary" type="submit">Create account</button></form>
+{% endblock %}

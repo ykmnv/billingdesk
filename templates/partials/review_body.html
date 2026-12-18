@@ -1,0 +1,54 @@
+{% load desk_tags %}
+{% include "partials/context_bar.html" %}
+{% if not snapshot %}
+  <div class="empty">
+    <h2>No confirmed import yet</h2>
+    <p>Import the approved changes export and the billing lines export for one cutoff to see findings.</p>
+    {% if links.import %}<p><a class="btn btn-primary" href="{{ links.import }}">Import exports</a></p>{% elif can_edit is False %}<p class="muted">Ask an owner or reviewer to import the first cutoff.</p>{% endif %}
+  </div>
+{% else %}
+  <div class="page-head">
+    <div>
+      <h1>Billing review as of {{ snapshot.cutoff|longdate }}</h1>
+      <p class="muted small">
+        {% if snapshot.compared_to %}Compared with the {{ snapshot.compared_to.cutoff|longdate }} cutoff.{% else %}First confirmed cutoff; nothing to compare with yet.{% endif %}
+        {% if snapshot.version > 1 %}Version {{ snapshot.version }} (corrected).{% endif %}
+        {% if is_superseded_view %}<strong>This version was superseded.</strong>{% endif %}
+        Sources: {{ snapshot.changes_label }} and {{ snapshot.billing_label }}.
+      </p>
+    </div>
+    <div class="btn-row no-print">
+      {% if links.import %}<a class="btn btn-primary" href="{{ links.import }}">Import next cutoff</a>{% endif %}
+      {% if links.history %}<a class="btn" href="{{ links.history }}">Import history</a>{% endif %}
+      {% if links.settings %}<a class="btn" href="{{ links.settings }}">Cutoff settings</a>{% endif %}
+    </div>
+  </div>
+  {% if demo_notice %}<div class="notice notice-warning no-print"><p>{{ demo_notice }}</p></div>{% endif %}
+  {% include "partials/figures.html" %}
+  {% if snapshot.not_evaluated or snapshot.exclusions %}
+  <details class="card small">
+    <summary><strong>What was excluded or not evaluated</strong></summary>
+    <ul>{% for n in snapshot.not_evaluated %}<li>{{ n }}</li>{% endfor %}{% for n in snapshot.exclusions %}<li>Manual review, excluded from totals: {{ n }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% include "partials/filters.html" %}
+  <div class="workbench{% if selected %} has-panel{% endif %}" data-list-url="{{ list_url }}">
+    <div>
+      <div class="toolbar no-print">
+        <p class="small muted" role="status">Showing {{ rows|length }} of {{ all_count }} references · {{ needs_action_count }} need{{ needs_action_count|pluralize:"s," }} action. Balanced changes are hidden unless you filter for them.</p>
+        <form id="output-form" method="get" class="btn-row">
+          {% for k, v in output_hidden %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+          <label class="check small"><input type="checkbox" name="notes" value="1"> Include internal notes</label>
+          <button class="btn btn-sm" type="submit" formaction="{{ links.sheet }}">Meeting sheet</button>
+          <button class="btn btn-sm" type="submit" formaction="{{ links.email }}">Email draft</button>
+          {% if links.csv %}<button class="btn btn-sm" type="submit" formaction="{{ links.csv }}">Export CSV</button>{% endif %}
+        </form>
+      </div>
+      <p class="small muted no-print">Tick rows to limit the meeting sheet, email draft or CSV to those references. With none ticked, all open questions are included.</p>
+      {% include "partials/review_table.html" with selectable=True %}
+    </div>
+    <aside id="panel" class="panel" aria-label="Evidence"{% if not selected %} hidden{% endif %}>
+      {% if selected %}{% include "partials/finding_panel.html" with f=selected %}{% endif %}
+    </aside>
+  </div>
+{% endif %}

@@ -1,0 +1,7 @@
+{% load desk_tags %}
+<div class="figures" role="group" aria-label="Amounts as of {{ snapshot.cutoff|longdate }}, kept separate">
+  <div class="figure attn"><div class="k">Positive balances</div><div class="v">{{ snapshot.positive_balance|usd }}</div><div class="d">Approved, not yet billed. Can be normal work in progress.</div></div>
+  <div class="figure exc"><div class="k">Above approval</div><div class="v">{{ snapshot.above_approval|usd }}</div><div class="d">Billed beyond approved amounts. Not netted.</div></div>
+  <div class="figure exc"><div class="k">No approved change</div><div class="v">{{ snapshot.unmatched_billing|usd }}</div><div class="d">Issued billing with no approved change.</div></div>
+  <div class="figure"><div class="k">Manual review</div><div class="v">{{ snapshot.manual_count }}</div><div class="d">Excluded from the totals above{% if snapshot.history_count %}; {{ snapshot.history_count }} history issue{{ snapshot.history_count|pluralize }}{% endif %}.</div></div>
+</div>

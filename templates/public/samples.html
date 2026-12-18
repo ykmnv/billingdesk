@@ -1,0 +1,14 @@
+{% extends "app_base.html" %}
+{% block title %}Sample CSV files · BillingDesk{% endblock %}
+{% block content %}
+<h1>Sample CSV files</h1>
+<p class="muted">Fictional exports used by the sample workspace. Download them to see the expected format, or to try a real import in your own workspace.</p>
+<div class="notice"><p>Uploads are disabled in the public sample. In a workspace, both files are imported together for one contract and cutoff.</p></div>
+<div class="table-wrap"><table class="data stack">
+  <thead><tr><th scope="col">File</th><th scope="col">What it shows</th></tr></thead>
+  <tbody>{% for name in files %}<tr>
+    <td class="lead"><a class="mono" href="{% url 'sample_csv' name %}" download>{{ name }}</a></td>
+    <td data-label="Contents" class="small">{% if 'broken' in name %}Deliberately invalid rows: duplicate keys, ambiguous dates, unknown statuses, wrong contract, future dates, excess precision, foreign currency.{% elif 'cedar' in name %}Second client with an unrelated change 007, proving isolation.{% elif '11-30' in name %}November: full history plus a new $2,800 issued line for 008.{% else %}October: four approved changes, a pending change, a $900 draft and unmatched 099.{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

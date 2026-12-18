@@ -1,0 +1,44 @@
+{% extends "app_base.html" %}
+{% load desk_tags %}
+{% block title %}{{ client.name }} · BillingDesk{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ client.name }}</h1><p class="muted">Client settings, contracts and access.</p></div>
+<a class="btn" href="{% url 'desk:portfolio' %}?client={{ client.pk }}">View in portfolio</a></div>
+<div class="grid-2">
+  <form method="post" class="card" novalidate>{% csrf_token %}<input type="hidden" name="section" value="client">
+    <h2>Client</h2>
+    {% include "partials/error_summary.html" %}
+    {% field form.name %}{% field form.lead_reviewer %}
+    <button class="btn btn-primary" type="submit">Save client</button>
+  </form>
+  <form method="post" class="card" novalidate>{% csrf_token %}<input type="hidden" name="section" value="access">
+    <h2>Access</h2>
+    <p class="small muted">Owners always see every client. Choose reviewers and read-only members who may see {{ client.name }}.</p>
+    {% if access.fields.members.queryset %}{{ access.members }}{% else %}<p class="small">No reviewers or read-only members yet. <a href="{% url 'desk:team' %}">Invite someone</a>.</p>{% endif %}
+    <div class="btn-row"><button class="btn btn-primary" type="submit">Save access</button></div>
+  </form>
+</div>
+<section class="card">
+  <h2>Projects and contracts</h2>
+  <div class="table-wrap"><table class="data stack">
+    <thead><tr><th scope="col">Project</th><th scope="col">Project manager</th><th scope="col">Contracts</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>{% for p in projects %}<tr>
+      <td class="lead">{{ p.name }}</td><td data-label="PM">{{ p.pm_name }}{% if p.pm_email %}<span class="sub">{{ p.pm_email }}</span>{% endif %}</td>
+      <td data-label="Contracts">{% for k in p.contracts.all %}<a class="mono" href="{% url 'desk:contract' k.pk %}">{{ k.contract_id }}</a> <span class="small muted">next cutoff {{ k.next_cutoff|date:"Y-m-d"|default:"not set" }}</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+      <td><a class="btn btn-sm" href="{% url 'desk:project_edit' p.pk %}">Edit project</a></td>
+    </tr>{% empty %}<tr><td colspan="4" class="muted">No projects yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <h3>Add a contract</h3>
+  <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="section" value="contract">
+    {% include "partials/error_summary.html" with form=pc %}
+    <p class="small muted">Use an existing project name to add a contract to it, or a new name to create a project.</p>
+    <div class="form-grid">{% field pc.project_name %}{% field pc.pm_name %}{% field pc.pm_email %}{% field pc.contract_id %}{% field pc.next_cutoff %}</div>
+    <button class="btn" type="submit">Add contract</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Delete client</h2>
+  <p class="small">Deletes this client with every imported record, finding and note. This cannot be undone. Backups are kept as described in the retention policy.</p>
+  <a class="btn btn-danger" href="{% url 'desk:client_delete' client.pk %}">Delete {{ client.name }}…</a>
+</section>
+{% endblock %}

@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+staticfiles/
+var/
+.venv/
+e2e/artifacts/
+.pytest_cache/

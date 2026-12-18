@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: billingdesk
+          POSTGRES_USER: billingdesk
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U billingdesk" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DJANGO_DEBUG: "1"
+      DJANGO_SECRET_KEY: ci-only-not-secret-0123456789abcdefghijklmnopqrstuvwxyz
+      POSTGRES_DB: billingdesk
+      POSTGRES_USER: billingdesk
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Django checks
+        run: python manage.py check
+      - name: Migration drift
+        run: python manage.py makemigrations --check --dry-run
+      - name: Deploy settings check
+        env:
+          DJANGO_DEBUG: "0"
+          DJANGO_ALLOWED_HOSTS: billingdesk.example
+        run: python manage.py check --deploy --fail-level ERROR
+      - name: Unit and integration tests (PostgreSQL)
+        run: python manage.py test --noinput
+      - name: Prepare app for browser tests
+        run: |
+          python manage.py migrate --noinput
+          python manage.py createcachetable
+          python -m playwright install --with-deps chromium
+          python manage.py runserver 127.0.0.1:8000 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
+      - name: Browser tests (desktop + mobile)
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8000
+          E2E_MANAGE: python manage.py
+        run: pytest e2e -q
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: e2e/artifacts/

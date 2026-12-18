@@ -1,0 +1,42 @@
+{% load desk_tags %}
+<div class="table-wrap">
+<table class="data stack" id="findings-table">
+  <caption class="visually-hidden">Findings for contract {{ contract.contract_id }} as of {{ snapshot.cutoff|longdate }}. Select a reference to open its evidence.</caption>
+  <thead>
+    <tr>
+      {% if selectable %}<th scope="col"><input type="checkbox" data-select-all="f" aria-label="Select all findings"></th>{% endif %}
+      <th scope="col">Reference</th>
+      <th scope="col">Reason</th>
+      <th scope="col" class="opt">Since last cutoff</th>
+      <th scope="col" class="num wrap">Amount under review</th>
+      <th scope="col" class="num opt">Approved</th>
+      <th scope="col" class="num opt">Issued</th>
+      <th scope="col">Follow-up</th>
+      <th scope="col">Owner</th>
+      <th scope="col" class="num opt">Age</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for f in rows %}
+    <tr data-finding="{{ f.select_value }}"{% if selected and selected.select_value == f.select_value %} class="is-selected"{% endif %}>
+      {% if selectable %}<td class="sel"><input type="checkbox" name="f" value="{{ f.select_value }}" form="output-form" aria-label="Select {{ f.reference }}"></td>{% endif %}
+      <td class="lead"><a class="rowlink mono" href="{{ f.url }}" data-panel-link="{{ f.select_value }}"{% if selected and selected.select_value == f.select_value %} aria-current="true"{% endif %}>{{ f.reference }}</a>
+        {% if f.description %}<span class="sub desc">{{ f.description|truncatechars:60 }}</span>{% endif %}</td>
+      <td data-label="Reason"><span class="badge b-{{ f.kind }}">{{ f.label }}</span>{% if f.excluded %}<span class="sub">Excluded from totals</span>{% endif %}</td>
+      <td data-label="Since last cutoff" class="opt">{% if f.thread.reopened and f.thread.state == 'open' %}<span class="badge b-reopened">Reopened</span>{% else %}<span class="badge b-{{ f.comparison }}">{{ f.comparison_label }}</span>{% endif %}</td>
+      <td data-label="Amount under review" class="num">{% if f.excluded %}<span class="muted">Not totalled</span>{% else %}{{ f.amount_under_review|usd }}{% endif %}</td>
+      <td data-label="Approved" class="num opt">{{ f.approved_amount|usd }}</td>
+      <td data-label="Issued" class="num opt">{{ f.issued_total|usd }}</td>
+      <td data-label="Follow-up">{% if f.kind == 'balanced' %}<span class="muted">None needed</span>{% else %}<span class="badge plain b-{% if f.needs_action %}open{% elif f.thread.state == 'reviewed' %}reviewed{% else %}deferred{% endif %}">{{ f.state_label }}</span>{% if f.thread.due_on %}<span class="sub">Due {{ f.thread.due_on|date:"Y-m-d" }}</span>{% endif %}{% endif %}</td>
+      <td data-label="Owner">{% if f.thread.assignee %}{{ f.thread.assignee.display_name }}{% else %}<span class="muted">Unassigned</span>{% endif %}</td>
+      <td data-label="Age" class="num opt">{{ f.age_days }} d</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="10"><div class="empty">
+      {% if filters_active %}<h2>No findings match these filters</h2><p><a href="{{ clear_url }}">Clear filters</a></p>
+      {% else %}<h2>Nothing to review</h2><p>Every approved change through this cutoff is balanced, and there is no unmatched billing.</p>{% endif %}
+    </div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

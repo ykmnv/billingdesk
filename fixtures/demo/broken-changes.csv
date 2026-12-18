@@ -1,0 +1,9 @@
+contract_id,change_id,status,amount,approved_on,description
+E-17,007,approved,12000.00,2026-06-12,Duplicate below
+E-17,007,approved,12000.00,2026-06-12,Duplicate of row 2
+E-17,008,approved,2800.00,,Missing approval date
+E-17,009,maybe,5000.00,2026-07-02,Unknown status
+E-17,010,approved,1e3,2026-08-20,Scientific notation
+E-17,012,approved,400.00,2026-11-15,After the cutoff
+E-17,013,approved,250.00,31/10/2026,Ambiguous date
+E-17,014,approved,100.00,2026-09-01,"=HYPERLINK(""http://example.invalid"",""click"")"

@@ -1,0 +1,7 @@
+{% extends "public_base.html" %}
+{% block title %}No workspace access · BillingDesk{% endblock %}
+{% block content %}
+<div class="auth-wrap"><div class="card" role="alert"><h1>No workspace access</h1>
+<p>Your account isn't an active member of a BillingDesk firm. Ask an owner for a new invitation.</p>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn" type="submit">Sign out</button></form></div></div>
+{% endblock %}

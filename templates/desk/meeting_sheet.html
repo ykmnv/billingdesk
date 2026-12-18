@@ -1,0 +1,39 @@
+{% extends "app_base.html" %}
+{% load desk_tags %}
+{% block title %}Meeting sheet · {{ project.name }} {{ contract.contract_id }}{% endblock %}
+{% block content %}
+<div class="btn-row no-print"><a class="btn" href="{{ back_url }}">Back to review</a><button class="btn btn-primary" type="button" data-print>Print</button>
+<span class="small muted">{% if include_notes %}Internal notes are included.{% else %}Internal notes are excluded. Tick “Include internal notes” on the review page to add them.{% endif %}</span></div>
+<article class="sheet">
+  <h1>Billing questions: {{ project.name }}</h1>
+  <div class="sheet-meta">
+    <div><span>Client</span>{{ client.name }}</div>
+    <div><span>Contract</span>{{ contract.contract_id }}</div>
+    <div><span>As of (cutoff)</span>{{ snapshot.cutoff|longdate }}</div>
+    <div><span>Project manager</span>{{ project.pm_name }}</div>
+    <div><span>Prepared</span>{{ generated|date:"Y-m-d" }}</div>
+  </div>
+  <p class="small">Amounts come from the approved changes and billing exports as of the cutoff. They are questions to discuss, not conclusions that anything is billable, collectible or owed.</p>
+  <div class="scroll-x">
+  <table class="data stack">
+    <thead><tr><th scope="col">Reference</th><th scope="col">Reason</th><th scope="col" class="num">Amount under review</th><th scope="col">Action / question</th><th scope="col">Owner</th><th scope="col">Due</th></tr></thead>
+    <tbody>
+    {% for f in findings %}
+      <tr>
+        <td class="mono lead">{{ f.reference }}</td>
+        <td data-label="Reason">{{ f.label }}</td>
+        <td data-label="Amount" class="num">{% if f.excluded %}Manual review{% else %}{{ f.amount_under_review|usd }}{% endif %}</td>
+        <td class="lead">{{ f.question|default:f.reason_detail }}
+          {% if include_notes and f.notes %}<ul class="small">{% for a in f.notes %}<li>{{ a.cutoff|date:"Y-m-d" }} {{ a.actor_name }}: {{ a.text }}</li>{% endfor %}</ul>{% endif %}</td>
+        <td data-label="Owner">{% if f.thread.assignee %}{{ f.thread.assignee.display_name }}{% else %}—{% endif %}</td>
+        <td data-label="Due" class="tabular">{{ f.thread.due_on|date:"Y-m-d"|default:"—" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">No open questions for this cutoff.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="small muted">Positive balances on this sheet: {{ selected_positive|usd }} (approved changes not yet fully billed through the cutoff; partial balances can be normal work in progress). Amounts above approval and unmatched billing are listed separately and not netted.</p>
+</article>
+{% endblock %}

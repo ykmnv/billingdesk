@@ -1,0 +1,10 @@
+{% extends "app_base.html" %}
+{% block title %}Permission needed · BillingDesk{% endblock %}
+{% block content %}
+<div class="card" role="alert">
+  <h1>Permission needed</h1>
+  <p>{{ reason|default:"Your role doesn't allow this action." }}</p>
+  <p class="small muted">Roles: owners manage clients and members; reviewers import, investigate, assign and export for their clients; read-only members can view their assigned clients.</p>
+  <a class="btn" href="{% url 'desk:portfolio' %}">Back to portfolio</a>
+</div>
+{% endblock %}
